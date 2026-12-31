@@ -959,6 +959,10 @@ if (!function_exists('defaultSettings')) {
             'wasabi_bucket' => '',
             'wasabi_url' => '',
             'wasabi_root' => '',
+            'cloudinary_cloud_name' => '',
+            'cloudinary_api_key' => '',
+            'cloudinary_api_secret' => '',
+            'cloudinary_url' => '',
 
             'decimalFormat' => 2,
             'defaultCurrency' => 'USD',
@@ -1211,6 +1215,11 @@ if (!function_exists('getImageUrlPrefix')) {
                 $url = $settings['wasabi_url'];
 
                 return $url ? rtrim($url, '/') . '/media/' : url('/storage/media/');
+
+            case 'cloudinary':
+                $cloudName = $settings['cloudinary_cloud_name'] ?: env('CLOUDINARY_CLOUD_NAME');
+
+                return $cloudName ? "https://res.cloudinary.com/{$cloudName}/image/upload/" : url('/storage/media/');
 
             case 'local':
             default:
@@ -1590,6 +1599,10 @@ if (!function_exists('upload_file')) {
                     );
                     $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
                     $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
+                } elseif ($storage_settings['storage_type'] == 'cloudinary') {
+                    \App\Services\DynamicStorageService::configureDynamicDisks();
+                    $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
+                    $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
                 } else {
                     $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
                     $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
@@ -1630,6 +1643,7 @@ if (!function_exists('upload_file')) {
                         'local' => 'public',
                         'aws_s3' => 's3',
                         'wasabi' => 'wasabi',
+                        'cloudinary' => 'cloudinary',
                         default => 'public'
                     };
 
@@ -1697,6 +1711,10 @@ if (!function_exists('multi_upload_file')) {
                     );
                     $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
                     $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
+                } elseif ($storage_settings['storage_type'] == 'cloudinary') {
+                    \App\Services\DynamicStorageService::configureDynamicDisks();
+                    $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
+                    $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
                 } else {
                     $max_size = !empty($storage_settings['storage_max_upload_size']) ? $storage_settings['storage_max_upload_size'] : '2048';
                     $mimes = !empty($storage_settings['storage_file_types']) ? $storage_settings['storage_file_types'] : 'jpeg,jpg,png,svg,zip,txt,gif,docx';
@@ -1738,6 +1756,7 @@ if (!function_exists('multi_upload_file')) {
                         'local' => 'public',
                         'aws_s3' => 's3',
                         'wasabi' => 'wasabi',
+                        'cloudinary' => 'cloudinary',
                         default => 'public'
                     };
 

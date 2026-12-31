@@ -25,6 +25,15 @@ class DynamicStorageService
             if (! empty($config['wasabi']['key']) && ! empty($config['wasabi']['secret'])) {
                 self::configureWasabiDisk($config['wasabi']);
             }
+
+            // Configure Cloudinary disk if DB credentials exist (otherwise falls back to .env)
+            if (! empty($config['cloudinary']['url']) || (
+                ! empty($config['cloudinary']['cloud']) &&
+                ! empty($config['cloudinary']['key']) &&
+                ! empty($config['cloudinary']['secret'])
+            )) {
+                self::configureCloudinaryDisk($config['cloudinary']);
+            }
         } catch (\Exception $e) {
             Log::error('Failed to configure dynamic storage disks', [
                 'error' => $e->getMessage(),
@@ -85,6 +94,26 @@ class DynamicStorageService
         ]);
     }
 
+    private static function configureCloudinaryDisk(array $cloudinaryConfig): void
+    {
+        $diskConfig = [
+            'driver' => 'cloudinary',
+            'cloud' => $cloudinaryConfig['cloud'] ?: env('CLOUDINARY_CLOUD_NAME'),
+            'key' => $cloudinaryConfig['key'] ?: env('CLOUDINARY_API_KEY'),
+            'secret' => $cloudinaryConfig['secret'] ?: env('CLOUDINARY_API_SECRET'),
+            'secure' => true,
+            'throw' => false,
+            'report' => false,
+        ];
+
+        $url = ! empty($cloudinaryConfig['url']) ? $cloudinaryConfig['url'] : env('CLOUDINARY_URL');
+        if (! empty($url)) {
+            $diskConfig['url'] = $url;
+        }
+
+        Config::set('filesystems.disks.cloudinary', $diskConfig);
+    }
+
     /**
      * Get the active storage disk instance
      */
@@ -110,6 +139,14 @@ class DynamicStorageService
     {
         try {
             self::configureDynamicDisks();
+
+            if ($diskName === 'cloudinary') {
+                $cloudinary = app(\Cloudinary\Cloudinary::class);
+                $cloudinary->adminApi()->ping();
+
+                return true;
+            }
+
             $disk = Storage::disk($diskName);
 
             // Try to write and read a test file

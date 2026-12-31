@@ -21,10 +21,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
-/storage/logs
-/storage/uploads
-/storage/framework
-/storage/debugbar/
+
 .env
 /public/screenshots
 /config/app.php

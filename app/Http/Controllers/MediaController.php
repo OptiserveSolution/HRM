@@ -44,7 +44,18 @@ class MediaController extends Controller
 
         $media = $mediaQuery->latest()->get()->map(function ($media) {
             try {
-                $url = getImageUrlPrefix() . '/storage/media/' . $media->file_name;
+                if ($media->disk === 'cloudinary') {
+                    $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
+                    $url = $customProps['url'] ?? null;
+
+                    if (!$url) {
+                        DynamicStorageService::configureDynamicDisks();
+                        $url = Storage::disk('cloudinary')->url('media/' . $media->file_name);
+                    }
+                } else {
+                    $url = getImageUrlPrefix() . '/storage/media/' . $media->file_name;
+                }
+
                 return [
                     'id' => $media->id,
                     'name' => $media->name,
@@ -230,6 +241,13 @@ class MediaController extends Controller
                 $originalUrl = Storage::disk($activeDisk)->url('media/' . $hashedName);
                 $thumbUrl = $originalUrl; // Default to original
 
+                if ($activeDisk === 'cloudinary') {
+                    $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
+                    $customProps['url'] = $originalUrl;
+                    $media->custom_properties = $customProps;
+                    $media->save();
+                }
+
                 $uploadedMedia[] = [
                     'id' => $media->id,
                     'name' => $media->name,
@@ -306,6 +324,7 @@ class MediaController extends Controller
         }
 
         try {
+            DynamicStorageService::configureDynamicDisks();
             $disk = Storage::disk($media->disk);
             $filePath = 'media/' . $media->file_name;
 
@@ -345,6 +364,7 @@ class MediaController extends Controller
 
         try {
             // Delete file from storage
+            DynamicStorageService::configureDynamicDisks();
             Storage::disk($media->disk)->delete('media/' . $media->file_name);
             $media->delete();
         } catch (\Exception $e) {

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { router } from '@inertiajs/react';
 import { toast } from '@/components/custom-toast';
 
-type StorageType = 'local' | 'aws_s3' | 'wasabi';
+type StorageType = 'local' | 'aws_s3' | 'wasabi' | 'cloudinary';
 
 interface StorageSettings {
   storageType: StorageType;
@@ -31,6 +31,11 @@ interface StorageSettings {
   wasabiBucket: string;
   wasabiUrl: string;
   wasabiRoot: string;
+  // Cloudinary
+  cloudinaryCloudName: string;
+  cloudinaryApiKey: string;
+  cloudinaryApiSecret: string;
+  cloudinaryUrl: string;
 }
 
 interface StorageSettingsProps {
@@ -150,7 +155,11 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
     wasabiRegion: settings.wasabi_region || 'us-east-1',
     wasabiBucket: settings.wasabi_bucket || '',
     wasabiUrl: settings.wasabi_url || '',
-    wasabiRoot: settings.wasabi_root || ''
+    wasabiRoot: settings.wasabi_root || '',
+    cloudinaryCloudName: settings.cloudinary_cloud_name || '',
+    cloudinaryApiKey: settings.cloudinary_api_key || '',
+    cloudinaryApiSecret: settings.cloudinary_api_secret || '',
+    cloudinaryUrl: settings.cloudinary_url || ''
   });
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -224,6 +233,13 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
       formData.wasabiBucket = storageSettings.wasabiBucket;
       formData.wasabiUrl = storageSettings.wasabiUrl;
       formData.wasabiRoot = storageSettings.wasabiRoot;
+    }
+
+    if (storageSettings.storageType === 'cloudinary') {
+      formData.cloudinaryCloudName = storageSettings.cloudinaryCloudName;
+      formData.cloudinaryApiKey = storageSettings.cloudinaryApiKey;
+      formData.cloudinaryApiSecret = storageSettings.cloudinaryApiSecret;
+      formData.cloudinaryUrl = storageSettings.cloudinaryUrl;
     }
     
     router.post(route('settings.storage.update'), formData, {
@@ -474,6 +490,71 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
     </div>
   );
 
+  const renderCloudinaryFields = () => (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        {t("Leave credential fields blank to use the values configured in your server .env file.")}
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <Label htmlFor="cloudinaryCloudName">{t("Cloudinary Cloud Name")}</Label>
+          <Input
+            id="cloudinaryCloudName"
+            value={storageSettings.cloudinaryCloudName}
+            onChange={(e) => handleSettingChange('cloudinaryCloudName', e.target.value)}
+            placeholder="your-cloud-name"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="cloudinaryApiKey">{t("Cloudinary API Key")}</Label>
+          <Input
+            id="cloudinaryApiKey"
+            value={storageSettings.cloudinaryApiKey}
+            onChange={(e) => handleSettingChange('cloudinaryApiKey', e.target.value)}
+            placeholder="123456789012345"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="cloudinaryApiSecret">{t("Cloudinary API Secret")}</Label>
+          <Input
+            id="cloudinaryApiSecret"
+            type="password"
+            value={storageSettings.cloudinaryApiSecret}
+            onChange={(e) => handleSettingChange('cloudinaryApiSecret', e.target.value)}
+            placeholder="••••••••••••"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="cloudinaryUrl">{t("Cloudinary URL")}</Label>
+          <Input
+            id="cloudinaryUrl"
+            type="password"
+            value={storageSettings.cloudinaryUrl}
+            onChange={(e) => handleSettingChange('cloudinaryUrl', e.target.value)}
+            placeholder="cloudinary://api_key:api_secret@cloud_name"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {renderFileTypeSelector()}
+        <div className="space-y-2">
+          <Label htmlFor="cloudinaryMaxUploadSize">{t("Max Upload Size (KB)")}</Label>
+          <Input
+            id="cloudinaryMaxUploadSize"
+            type="number"
+            value={storageSettings.maxUploadSize}
+            onChange={(e) => handleSettingChange('maxUploadSize', e.target.value)}
+            placeholder="2048"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <SettingsSection
       title={t("Storage Settings")}
@@ -491,7 +572,7 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
           className="w-full"
           onValueChange={(value) => setStorageSettings(prev => ({ ...prev, storageType: value as StorageType }))}
         >
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="local" className="flex items-center gap-2">
               <HardDrive className="h-4 w-4" />
               {t("Local Storage")}
@@ -503,6 +584,10 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
             <TabsTrigger value="wasabi" className="flex items-center gap-2">
               <span>🗄️</span>
               {t("Wasabi")}
+            </TabsTrigger>
+            <TabsTrigger value="cloudinary" className="flex items-center gap-2">
+              <span>🖼️</span>
+              {t("Cloudinary")}
             </TabsTrigger>
           </TabsList>
           
@@ -519,6 +604,11 @@ export default function StorageSettings({ settings = {} }: StorageSettingsProps)
           <TabsContent value="wasabi" className="mt-6">
             <h3 className="text-base font-medium mb-4">{t("Wasabi Storage Settings")}</h3>
             {renderWasabiFields()}
+          </TabsContent>
+
+          <TabsContent value="cloudinary" className="mt-6">
+            <h3 className="text-base font-medium mb-4">{t("Cloudinary Storage Settings")}</h3>
+            {renderCloudinaryFields()}
           </TabsContent>
         </Tabs>
       </form>

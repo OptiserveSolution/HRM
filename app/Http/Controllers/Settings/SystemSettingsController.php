@@ -142,7 +142,7 @@ class SystemSettingsController extends Controller
     {
         try {
             $validated = $request->validate([
-                'storage_type' => 'required|in:local,aws_s3,wasabi',
+                'storage_type' => 'required|in:local,aws_s3,wasabi,cloudinary',
                 'allowedFileTypes' => 'required|string',
                 'maxUploadSize' => 'required|numeric|min:1',
                 'awsAccessKeyId' => 'required_if:storage_type,aws_s3|string',
@@ -157,6 +157,10 @@ class SystemSettingsController extends Controller
                 'wasabiBucket' => 'required_if:storage_type,wasabi|string',
                 'wasabiUrl' => 'required_if:storage_type,wasabi|string',
                 'wasabiRoot' => 'required_if:storage_type,wasabi|string',
+                'cloudinaryCloudName' => 'nullable|string',
+                'cloudinaryApiKey' => 'nullable|string',
+                'cloudinaryApiSecret' => 'nullable|string',
+                'cloudinaryUrl' => 'nullable|string',
             ]);
 
             $userId = Auth::id();
@@ -183,6 +187,13 @@ class SystemSettingsController extends Controller
                 $settings['wasabi_bucket'] = $validated['wasabiBucket'];
                 $settings['wasabi_url'] = $validated['wasabiUrl'];
                 $settings['wasabi_root'] = $validated['wasabiRoot'];
+            }
+
+            if ($validated['storage_type'] === 'cloudinary') {
+                $settings['cloudinary_cloud_name'] = $validated['cloudinaryCloudName'] ?? '';
+                $settings['cloudinary_api_key'] = $validated['cloudinaryApiKey'] ?? '';
+                $settings['cloudinary_api_secret'] = $validated['cloudinaryApiSecret'] ?? '';
+                $settings['cloudinary_url'] = $validated['cloudinaryUrl'] ?? '';
             }
             
             foreach ($settings as $key => $value) {
