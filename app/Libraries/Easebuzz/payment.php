@@ -535,10 +535,7 @@
        
         // call curl_call() for initiate pay link
         $curl_result = _curlCall($url . 'payment/initiateLink', http_build_query($params_array));
-         
-        //  print_r($curl_result);
-        //  die;
-         
+
         $accesskey = ($curl_result->status === 1) ? $curl_result->data : null;
         
         if (empty($accesskey)) {

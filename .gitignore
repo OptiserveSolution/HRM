@@ -22,9 +22,16 @@ yarn-error.log
 /.vscode
 /.zed
 
+.DS_Store
 .env
 /public/screenshots
 /config/app.php
 /config/verification.php
 /storage/installed
+/storage/debugbar/
+/storage/framework/cache/data/
+/storage/framework/sessions/*
+/storage/framework/testing/
+/storage/framework/views/*.php
+/storage/logs/*.log
 /resources/views/app.blade.php

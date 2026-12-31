@@ -320,7 +320,6 @@ class EmployeeTrainingController extends Controller
                     : null;
             }
 
-            // dd($employeeTraining);
             return Inertia::render('hr/training/employee-trainings/show', [
                 'employeeTraining' => $employeeTraining,
                 'availableAssessments' => $availableAssessments,

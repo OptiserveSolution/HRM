@@ -6,23 +6,43 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class StorageConfigService
 {
-    private static $config = null;
+    private const STORAGE_SETTING_KEYS = [
+        'storage_type',
+        'storage_file_types',
+        'storage_max_upload_size',
+        'aws_access_key_id',
+        'aws_secret_access_key',
+        'aws_default_region',
+        'aws_bucket',
+        'aws_url',
+        'aws_endpoint',
+        'wasabi_access_key',
+        'wasabi_secret_key',
+        'wasabi_region',
+        'wasabi_bucket',
+        'wasabi_url',
+        'wasabi_root',
+        'cloudinary_cloud_name',
+        'cloudinary_api_key',
+        'cloudinary_api_secret',
+        'cloudinary_url',
+    ];
 
     /**
-     * Get the active storage disk name
+     * Get the active storage disk name.
      */
     public static function getActiveDisk(): string
     {
         $userId = Auth::id();
-        if (!$userId) {
-            return 'public'; // Default for unauthenticated users
+        if (! $userId) {
+            return 'public';
         }
 
-        $cacheKey = 'active_storage_config';
-        $config = Cache::remember($cacheKey, 300, function () use ($userId) {
+        $config = Cache::remember('active_storage_config', 300, function () use ($userId) {
             return self::loadStorageConfigFromDB($userId);
         });
 
@@ -30,7 +50,7 @@ class StorageConfigService
     }
 
     /**
-     * Get file validation rules based on settings
+     * Get file validation rules based on settings.
      */
     public static function getFileValidationRules(): array
     {
@@ -40,56 +60,41 @@ class StorageConfigService
         $maxSize = ($config['max_file_size_mb'] ?? 2) * 1024; // Convert MB to KB
 
         return [
-            'mimes:' . $allowedTypes,
-            'max:' . $maxSize
+            'mimes:'.$allowedTypes,
+            'max:'.$maxSize,
         ];
     }
 
     /**
-     * Get complete storage configuration
+     * Get complete storage configuration.
      */
     public static function getStorageConfig(): array
     {
         try {
-            // Check if user is authenticated
-            if (!Auth::check() || !Auth::user()) {
+            if (! Auth::check() || ! Auth::user()) {
                 return self::getDefaultConfig();
             }
 
             $user = Auth::user();
-            $userId = null;
+            $ownerType = isSaaS() ? 'superadmin' : 'company';
+            $userId = $user->type === $ownerType
+                ? $user->id
+                : (getCompanyId($user->created_by) ?? null);
 
-            // Check if isSaaS function exists and handle accordingly
-            if (isSaaS()) {
-                if ($user->type === 'superadmin') {
-                    $userId = $user->id;
-                } else {
-                    $userId = getCompanyId($user->created_by) ?? null;
-                }
-            } else {
-                if ($user->type === 'company') {
-                    $userId = $user->id;
-                } else {
-                    $userId = getCompanyId($user->created_by) ?? null;
-                }
-            }
-
-            if (!$userId) {
+            if (! $userId) {
                 return self::getDefaultConfig();
             }
 
-            $cacheKey = 'active_storage_config_' . $userId;
-            // return Cache::remember($cacheKey, 300, function () use ($userId) {
             return self::loadStorageConfigFromDB($userId);
-            // });
         } catch (\Exception $e) {
-            \Log::error('Error in getStorageConfig', ['error' => $e->getMessage()]);
+            Log::error('Error in getStorageConfig', ['error' => $e->getMessage()]);
+
             return self::getDefaultConfig();
         }
     }
 
     /**
-     * Clear storage configuration cache
+     * Clear storage configuration cache.
      */
     public static function clearCache(): void
     {
@@ -98,149 +103,78 @@ class StorageConfigService
     }
 
     /**
-     * Load storage configuration from database
+     * Load storage configuration from database.
      */
     private static function loadStorageConfigFromDB($userId = null): array
     {
         try {
-
-            if (!$userId) {
+            if (! $userId) {
                 return self::getDefaultConfig();
             }
 
-            $settings = DB::table('settings')
-                ->where('user_id', $userId)
-                ->whereIn('key', [
-                    'storage_type',
-                    'storage_file_types',
-                    'storage_max_upload_size',
-                    'aws_access_key_id',
-                    'aws_secret_access_key',
-                    'aws_default_region',
-                    'aws_bucket',
-                    'aws_url',
-                    'aws_endpoint',
-                    'wasabi_access_key',
-                    'wasabi_secret_key',
-                    'wasabi_region',
-                    'wasabi_bucket',
-                    'wasabi_url',
-                    'wasabi_root',
-                    'cloudinary_cloud_name',
-                    'cloudinary_api_key',
-                    'cloudinary_api_secret',
-                    'cloudinary_url',
-                ])
-                ->pluck('value', 'key')
-                ->toArray();
-            // Map storage_type to correct disk name
+            $ownerType = isSaaS() ? 'superadmin' : 'company';
+            $owner = User::where('type', $ownerType)->first();
 
-            if (isSaaS()) {
-                $superAdmin = User::where('type', 'superadmin')->first();
-                if ($superAdmin) {
-                    $superAdminSettings = DB::table('settings')->where('user_id', $superAdmin->id)->whereIn('key', [
-                        'storage_type',
-                        'storage_file_types',
-                        'storage_max_upload_size',
-                        'aws_access_key_id',
-                        'aws_secret_access_key',
-                        'aws_default_region',
-                        'aws_bucket',
-                        'aws_url',
-                        'aws_endpoint',
-                        'wasabi_access_key',
-                        'wasabi_secret_key',
-                        'wasabi_region',
-                        'wasabi_bucket',
-                        'wasabi_url',
-                        'wasabi_root',
-                        'cloudinary_cloud_name',
-                        'cloudinary_api_key',
-                        'cloudinary_api_secret',
-                        'cloudinary_url',
-                    ])
-                        ->pluck('value', 'key')
-                        ->toArray();
-                }
-            } else {
-                $superAdmin = User::where('type', 'company')->first();
-                if ($superAdmin) {
-                    $superAdminSettings = DB::table('settings')->where('user_id', $superAdmin->id)->whereIn('key', [
-                        'storage_type',
-                        'storage_file_types',
-                        'storage_max_upload_size',
-                        'aws_access_key_id',
-                        'aws_secret_access_key',
-                        'aws_default_region',
-                        'aws_bucket',
-                        'aws_url',
-                        'aws_endpoint',
-                        'wasabi_access_key',
-                        'wasabi_secret_key',
-                        'wasabi_region',
-                        'wasabi_bucket',
-                        'wasabi_url',
-                        'wasabi_root',
-                        'cloudinary_cloud_name',
-                        'cloudinary_api_key',
-                        'cloudinary_api_secret',
-                        'cloudinary_url',
-                    ])
-                        ->pluck('value', 'key')
-                        ->toArray();
-                }
+            $settings = [];
+            if ($owner) {
+                $settings = DB::table('settings')
+                    ->where('user_id', $owner->id)
+                    ->whereIn('key', self::STORAGE_SETTING_KEYS)
+                    ->pluck('value', 'key')
+                    ->toArray();
             }
 
-            $storageType = $superAdminSettings['storage_type'] ?? 'local';
+            $storageType = $settings['storage_type'] ?? 'local';
             $diskName = match ($storageType) {
                 'local' => 'public',
                 'aws_s3' => 's3',
                 'wasabi' => 'wasabi',
                 'cloudinary' => 'cloudinary',
-                default => 'public'
+                default => 'public',
             };
 
             return [
                 'disk' => $diskName,
-                'allowed_file_types' => $superAdminSettings['storage_file_types'] ?? 'jpg,jpeg,png,webp,gif,pdf,doc,docx,csv,txt,zip,mp4,mp3',
-                'max_file_size_mb' => (int) ($superAdminSettings['storage_max_upload_size'] ?? 2),
+                'allowed_file_types' => $settings['storage_file_types'] ?? 'jpg,jpeg,png,webp,gif,pdf,doc,docx,csv,txt,zip,mp4,mp3',
+                'max_file_size_mb' => (int) ($settings['storage_max_upload_size'] ?? 2),
                 's3' => [
-                    'key' => $superAdminSettings['aws_access_key_id'] ?? '',
-                    'secret' => $superAdminSettings['aws_secret_access_key'] ?? '',
-                    'bucket' => $superAdminSettings['aws_bucket'] ?? '',
-                    'region' => $superAdminSettings['aws_default_region'] ?? 'us-east-1',
-                    'url' => $superAdminSettings['aws_url'] ?? '',
-                    'endpoint' => $superAdminSettings['aws_endpoint'] ?? '',
+                    'key' => $settings['aws_access_key_id'] ?? '',
+                    'secret' => $settings['aws_secret_access_key'] ?? '',
+                    'bucket' => $settings['aws_bucket'] ?? '',
+                    'region' => $settings['aws_default_region'] ?? 'us-east-1',
+                    'url' => $settings['aws_url'] ?? '',
+                    'endpoint' => $settings['aws_endpoint'] ?? '',
                 ],
                 'wasabi' => [
-                    'key' => $superAdminSettings['wasabi_access_key'] ?? '',
-                    'secret' => $superAdminSettings['wasabi_secret_key'] ?? '',
-                    'bucket' => $superAdminSettings['wasabi_bucket'] ?? '',
-                    'region' => $superAdminSettings['wasabi_region'] ?? 'us-east-1',
-                    'url' => $superAdminSettings['wasabi_url'] ?? '',
-                    'root' => $superAdminSettings['wasabi_root'] ?? '',
+                    'key' => $settings['wasabi_access_key'] ?? '',
+                    'secret' => $settings['wasabi_secret_key'] ?? '',
+                    'bucket' => $settings['wasabi_bucket'] ?? '',
+                    'region' => $settings['wasabi_region'] ?? 'us-east-1',
+                    'url' => $settings['wasabi_url'] ?? '',
+                    'root' => $settings['wasabi_root'] ?? '',
                 ],
                 'cloudinary' => [
-                    'cloud' => $superAdminSettings['cloudinary_cloud_name'] ?? '',
-                    'key' => $superAdminSettings['cloudinary_api_key'] ?? '',
-                    'secret' => $superAdminSettings['cloudinary_api_secret'] ?? '',
-                    'url' => $superAdminSettings['cloudinary_url'] ?? '',
+                    'cloud' => $settings['cloudinary_cloud_name'] ?? '',
+                    'key' => $settings['cloudinary_api_key'] ?? '',
+                    'secret' => $settings['cloudinary_api_secret'] ?? '',
+                    'url' => $settings['cloudinary_url'] ?? '',
                 ],
             ];
         } catch (\Exception $e) {
-            \Log::error('Failed to load storage config from DB', ['error' => $e->getMessage()]);
+            Log::error('Failed to load storage config from DB', ['error' => $e->getMessage()]);
+
             return self::getDefaultConfig();
         }
     }
 
     /**
-     * Get default storage configuration
+     * Get default storage configuration.
      */
     private static function getDefaultConfig(): array
     {
         return [
             'disk' => 'public',
-            'allowed_file_types' => 'jpg,png,webp,gif,png',
+            'allowed_file_types' => 'jpg,jpeg,png,webp,gif',
             'max_file_size_mb' => 2,
             's3' => [],
             'wasabi' => [],
