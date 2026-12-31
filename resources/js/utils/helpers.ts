@@ -113,7 +113,7 @@ const getImagePath = (path: string, pageProps?: any): string => {
     const dynamicPath = `${(props as any).globalSettings?.base_url || window.location.origin}/storage/media/`;
     let imageUrlPrefix = (props as any).imageUrlPrefix || dynamicPath;
 
-    if (!imageUrlPrefix.includes('storage/media')) {
+    if (!imageUrlPrefix.includes('storage/media') && !imageUrlPrefix.includes('res.cloudinary.com')) {
       imageUrlPrefix = imageUrlPrefix.endsWith('/') ? imageUrlPrefix + 'storage/media/' : imageUrlPrefix + '/storage/media/';
     }
 

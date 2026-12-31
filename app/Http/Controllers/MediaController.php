@@ -46,12 +46,7 @@ class MediaController extends Controller
             try {
                 if ($media->disk === 'cloudinary') {
                     $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
-                    $url = $customProps['url'] ?? null;
-
-                    if (!$url) {
-                        DynamicStorageService::configureDynamicDisks();
-                        $url = Storage::disk('cloudinary')->url('media/' . $media->file_name);
-                    }
+                    $url = $customProps['url'] ?? (getImageUrlPrefix() . '/storage/media/' . $media->file_name);
                 } else {
                     $url = getImageUrlPrefix() . '/storage/media/' . $media->file_name;
                 }
@@ -193,6 +188,11 @@ class MediaController extends Controller
         $errors = [];
 
         foreach ($request->file('files') as $file) {
+            $activeDisk = null;
+            $storedPath = null;
+            $uploadedPublicId = null;
+            $uploadedResourceType = 'image';
+
             try {
                 // Configure dynamic storage before upload
                 DynamicStorageService::configureDynamicDisks();
@@ -202,7 +202,30 @@ class MediaController extends Controller
                 // Store file directly to storage
                 $fileName = $file->getClientOriginalName();
                 $hashedName = $file->hashName();
-                $storedPath = $file->storeAs('media', $hashedName, $activeDisk);
+                $originalUrl = null;
+                $customProperties = [];
+
+                if ($activeDisk === 'cloudinary') {
+                    $cloudinary = app(\Cloudinary\Cloudinary::class);
+                    $uploadResult = $cloudinary->uploadApi()->upload($file->getRealPath(), [
+                        'folder' => 'media',
+                        'public_id' => pathinfo($hashedName, PATHINFO_FILENAME),
+                        'resource_type' => 'auto',
+                        'overwrite' => true,
+                    ]);
+
+                    $originalUrl = $uploadResult['secure_url'];
+                    $uploadedPublicId = $uploadResult['public_id'];
+                    $uploadedResourceType = $uploadResult['resource_type'] ?? 'image';
+                    $customProperties = [
+                        'url' => $originalUrl,
+                        'public_id' => $uploadedPublicId,
+                        'resource_type' => $uploadedResourceType,
+                    ];
+                } else {
+                    $storedPath = $file->storeAs('media', $hashedName, $activeDisk);
+                    $originalUrl = Storage::disk($activeDisk)->url('media/' . $hashedName);
+                }
 
                 // Create media record directly
                 $media = new Media();
@@ -215,7 +238,7 @@ class MediaController extends Controller
                 $media->disk = $activeDisk;
                 $media->size = $file->getSize();
                 $media->manipulations = [];
-                $media->custom_properties = [];
+                $media->custom_properties = $customProperties;
                 $media->generated_conversions = [];
                 $media->responsive_images = [];
                 $media->uuid = Str::uuid();
@@ -231,22 +254,16 @@ class MediaController extends Controller
                     $this->updateStorageUsage(getUser(), $media->size);
                 }
 
-                // Force thumbnail generationAdd commentMore actions
-                try {
-                    $media->getUrl('thumb');
-                } catch (\Exception $e) {
-                    // Thumbnail generation failed, but continue
+                // Force thumbnail generation for non-Cloudinary disks only
+                if ($activeDisk !== 'cloudinary') {
+                    try {
+                        $media->getUrl('thumb');
+                    } catch (\Exception $e) {
+                        // Thumbnail generation failed, but continue
+                    }
                 }
 
-                $originalUrl = Storage::disk($activeDisk)->url('media/' . $hashedName);
                 $thumbUrl = $originalUrl; // Default to original
-
-                if ($activeDisk === 'cloudinary') {
-                    $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
-                    $customProps['url'] = $originalUrl;
-                    $media->custom_properties = $customProps;
-                    $media->save();
-                }
 
                 $uploadedMedia[] = [
                     'id' => $media->id,
@@ -261,7 +278,18 @@ class MediaController extends Controller
                     'created_at' => $media->created_at,
                 ];
             } catch (\Exception $e) {
-                if (isset($storedPath) && Storage::disk($activeDisk)->exists($storedPath)) {
+                if ($uploadedPublicId) {
+                    try {
+                        app(\Cloudinary\Cloudinary::class)->uploadApi()->destroy($uploadedPublicId, [
+                            'resource_type' => $uploadedResourceType,
+                        ]);
+                    } catch (\Exception $cleanupError) {
+                        Log::warning('Failed to rollback Cloudinary upload', [
+                            'public_id' => $uploadedPublicId,
+                            'error' => $cleanupError->getMessage(),
+                        ]);
+                    }
+                } elseif ($activeDisk && $storedPath && Storage::disk($activeDisk)->exists($storedPath)) {
                     Storage::disk($activeDisk)->delete($storedPath);
                 }
 
@@ -324,6 +352,21 @@ class MediaController extends Controller
         }
 
         try {
+            if ($media->disk === 'cloudinary') {
+                $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
+                $url = $customProps['url'] ?? null;
+
+                if (!$url) {
+                    return response()->json(['error' => __('File not found on storage')], 404);
+                }
+
+                $downloadUrl = str_contains($url, '/image/upload/')
+                    ? str_replace('/image/upload/', '/image/upload/fl_attachment/', $url)
+                    : $url;
+
+                return redirect()->away($downloadUrl);
+            }
+
             DynamicStorageService::configureDynamicDisks();
             $disk = Storage::disk($media->disk);
             $filePath = 'media/' . $media->file_name;
@@ -365,9 +408,41 @@ class MediaController extends Controller
         try {
             // Delete file from storage
             DynamicStorageService::configureDynamicDisks();
-            Storage::disk($media->disk)->delete('media/' . $media->file_name);
+            if ($media->disk === 'cloudinary') {
+                $customProps = is_array($media->custom_properties) ? $media->custom_properties : [];
+                $publicId = $customProps['public_id'] ?? null;
+                $resourceType = $customProps['resource_type'] ?? 'image';
+
+                if (!$publicId && !empty($customProps['url'])) {
+                    $parsed = extractCloudinaryAsset($customProps['url']);
+                    $publicId = $parsed['public_id'] ?? null;
+                    $resourceType = $parsed['resource_type'] ?? $resourceType;
+                }
+
+                if ($publicId) {
+                    $result = app(\Cloudinary\Cloudinary::class)->uploadApi()->destroy($publicId, [
+                        'resource_type' => $resourceType,
+                    ]);
+                    if (!in_array($result['result'] ?? '', ['ok', 'not found'], true)) {
+                        Log::warning('Cloudinary delete returned unexpected result', [
+                            'media_id' => $media->id,
+                            'public_id' => $publicId,
+                            'result' => $result['result'] ?? null,
+                        ]);
+                    }
+                } else {
+                    Storage::disk('cloudinary')->delete('media/' . $media->file_name);
+                }
+            } else {
+                Storage::disk($media->disk)->delete('media/' . $media->file_name);
+            }
             $media->delete();
         } catch (\Exception $e) {
+            Log::warning('Media file delete failed; removing DB record', [
+                'media_id' => $media->id,
+                'disk' => $media->disk,
+                'error' => $e->getMessage(),
+            ]);
             // If storage disk is unavailable, force delete from database
             $media->forceDelete();
         }

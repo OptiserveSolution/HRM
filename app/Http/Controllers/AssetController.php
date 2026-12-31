@@ -683,13 +683,13 @@ class AssetController extends Controller
 
         // Delete associated files
         if ($asset->images) {
-            Storage::disk('public')->delete($asset->images);
+            delete_file($asset->images);
         }
         if ($asset->documents) {
-            Storage::disk('public')->delete($asset->documents);
+            delete_file($asset->documents);
         }
         if ($asset->qr_code) {
-            Storage::disk('public')->delete($asset->qr_code);
+            delete_file($asset->qr_code);
         }
 
         // Delete associated records

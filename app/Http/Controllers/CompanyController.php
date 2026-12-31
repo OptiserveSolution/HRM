@@ -219,7 +219,7 @@ class CompanyController extends Controller
 
         // Only delete files uploaded through this screen for this company
         foreach (array_unique($oldPaths) as $oldPath) {
-            if (str_starts_with((string) $oldPath, "logos/company_{$company->id}_") && ! in_array($oldPath, $logos)) {
+            if (str_contains((string) $oldPath, "logos/company_{$company->id}_") && ! in_array($oldPath, $logos)) {
                 delete_file($oldPath);
             }
         }

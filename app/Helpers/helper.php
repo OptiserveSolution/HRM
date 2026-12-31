@@ -1559,6 +1559,35 @@ if (!function_exists('getAdminAllSetting')) {
     }
 }
 
+if (!function_exists('extractCloudinaryAsset')) {
+    function extractCloudinaryAsset(?string $url): ?array
+    {
+        if (empty($url) || !str_contains($url, 'res.cloudinary.com/')) {
+            return null;
+        }
+
+        $parsedPath = parse_url($url, PHP_URL_PATH);
+        if (!$parsedPath) {
+            return null;
+        }
+
+        if (!preg_match('#^/[^/]+/(image|video|raw)/upload/(?:v\d+/)?(.+)$#', $parsedPath, $matches)) {
+            return null;
+        }
+
+        $resourceType = $matches[1];
+        $publicIdWithExt = $matches[2];
+        $publicId = $resourceType === 'raw'
+            ? $publicIdWithExt
+            : preg_replace('/\.[^.\/]+$/', '', $publicIdWithExt);
+
+        return [
+            'public_id' => $publicId,
+            'resource_type' => $resourceType,
+        ];
+    }
+}
+
 // File Upload Function
 if (!function_exists('upload_file')) {
     function upload_file($request, $key_name, $name, $path, $custom_validation = [])
@@ -1639,6 +1668,28 @@ if (!function_exists('upload_file')) {
                     return $res;
                 } else {
                     $storageType = $storage_settings['storage_type'] ?? 'local';
+                    if ($storageType === 'cloudinary') {
+                        \App\Services\DynamicStorageService::configureDynamicDisks();
+                        $cloudinary = app(\Cloudinary\Cloudinary::class);
+                        $folder = trim('media/' . trim($path, '/'), '/');
+                        $publicId = pathinfo($name, PATHINFO_FILENAME);
+
+                        $uploadResult = $cloudinary->uploadApi()->upload($file->getRealPath(), [
+                            'folder' => $folder,
+                            'public_id' => $publicId,
+                            'resource_type' => 'auto',
+                            'overwrite' => true,
+                        ]);
+
+                        return [
+                            'status' => true,
+                            'msg' => 'success',
+                            'url' => $uploadResult['secure_url'],
+                            'public_id' => $uploadResult['public_id'],
+                            'resource_type' => $uploadResult['resource_type'] ?? 'image',
+                        ];
+                    }
+
                     $diskName = match ($storageType) {
                         'local' => 'public',
                         'aws_s3' => 's3',
@@ -1667,6 +1718,10 @@ if (!function_exists('upload_file')) {
                 return $res;
             }
         } catch (\Exception $e) {
+            Log::error('upload_file error: ' . $e->getMessage(), [
+                'key' => $key_name,
+                'path' => $path,
+            ]);
             $res = [
                 'status' => false,
                 'msg' => $e->getMessage(),
@@ -1752,6 +1807,28 @@ if (!function_exists('multi_upload_file')) {
                     return $res;
                 } else {
                     $storageType = $storage_settings['storage_type'] ?? 'local';
+                    if ($storageType === 'cloudinary') {
+                        \App\Services\DynamicStorageService::configureDynamicDisks();
+                        $cloudinary = app(\Cloudinary\Cloudinary::class);
+                        $folder = trim('media/' . trim($path, '/'), '/');
+                        $publicId = pathinfo($name, PATHINFO_FILENAME);
+
+                        $uploadResult = $cloudinary->uploadApi()->upload($file->getRealPath(), [
+                            'folder' => $folder,
+                            'public_id' => $publicId,
+                            'resource_type' => 'auto',
+                            'overwrite' => true,
+                        ]);
+
+                        return [
+                            'status' => true,
+                            'msg' => 'success',
+                            'url' => $uploadResult['secure_url'],
+                            'public_id' => $uploadResult['public_id'],
+                            'resource_type' => $uploadResult['resource_type'] ?? 'image',
+                        ];
+                    }
+
                     $diskName = match ($storageType) {
                         'local' => 'public',
                         'aws_s3' => 's3',
@@ -1780,6 +1857,10 @@ if (!function_exists('multi_upload_file')) {
                 return $res;
             }
         } catch (\Exception $e) {
+            Log::error('multi_upload_file error: ' . $e->getMessage(), [
+                'key' => $key_name,
+                'path' => $path,
+            ]);
             $res = [
                 'status' => false,
                 'msg' => $e->getMessage(),
@@ -1798,12 +1879,28 @@ if (!function_exists('check_file')) {
             if (empty($path)) {
                 return false;
             }
+
+            // Remote URLs (e.g., Cloudinary secure_url) are considered valid without an Admin API call
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                return true;
+            }
+
             $storage_settings = getAdminAllSetting();
             if (!isset($storage_settings['storage_type'])) {
                 return false;
             }
 
             $storageType = $storage_settings['storage_type'];
+
+            // Handle Cloudinary storage (fallback to local for existing unmigrated relative paths)
+            if ($storageType === 'cloudinary') {
+                $publicPath = storage_path('app/public/media/' . ltrim($path, '/'));
+                if (file_exists($publicPath)) {
+                    return true;
+                }
+
+                return false;
+            }
 
             // Handle local storage
             if ($storageType === 'local' || $storageType === null) {
@@ -1895,6 +1992,11 @@ if (!function_exists('get_file')) {
                 return '';
             }
 
+            // Return full URLs (e.g., Cloudinary secure_url) directly
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                return $path;
+            }
+
             $storage_settings = getAdminAllSetting();
 
             // Check if storage settings exist, fallback to local
@@ -1903,6 +2005,11 @@ if (!function_exists('get_file')) {
             }
 
             $storageType = $storage_settings['storage_type'];
+
+            // Handle Cloudinary storage (fallback to local for existing unmigrated relative paths)
+            if ($storageType === 'cloudinary') {
+                return url('storage/media/' . ltrim($path, '/'));
+            }
 
             // Handle AWS S3 storage
             if ($storageType === 'aws_s3' || $storageType === 's3') {
@@ -1978,6 +2085,18 @@ if (!function_exists('delete_file')) {
                 return false;
             }
 
+            // Handle Cloudinary URL deletion directly
+            $cloudinaryAsset = extractCloudinaryAsset($path);
+            if ($cloudinaryAsset !== null) {
+                \App\Services\DynamicStorageService::configureDynamicDisks();
+                $cloudinary = app(\Cloudinary\Cloudinary::class);
+                $result = $cloudinary->uploadApi()->destroy($cloudinaryAsset['public_id'], [
+                    'resource_type' => $cloudinaryAsset['resource_type'],
+                ]);
+
+                return in_array($result['result'] ?? '', ['ok', 'not found'], true);
+            }
+
             // Check if file exists first
             if (!check_file($path)) {
                 return false;
@@ -1992,8 +2111,8 @@ if (!function_exists('delete_file')) {
 
             $storageType = $storage_settings['storage_type'];
 
-            // Handle local storage
-            if ($storageType === 'local' || $storageType === null) {
+            // Handle local storage (and legacy local relative paths when Cloudinary is active)
+            if ($storageType === 'local' || $storageType === 'cloudinary' || $storageType === null) {
                 $publicPath = storage_path('app/public/media/' . ltrim($path, '/'));
                 if (file_exists($publicPath)) {
                     return unlink($publicPath);
