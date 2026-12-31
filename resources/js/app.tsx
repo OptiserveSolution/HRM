@@ -4,7 +4,7 @@ import '../css/dark-mode.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { LayoutProvider } from './contexts/LayoutContext';
 import { SidebarProvider } from './contexts/SidebarContext';
 import { BrandProvider } from './contexts/BrandContext';
@@ -14,7 +14,6 @@ import { CustomToast } from './components/custom-toast';
 import { PoweredBy } from './components/powered-by';
 import { initializeGlobalSettings } from './utils/globalSettings';
 import { initPerformanceMonitoring, lazyLoadImages } from './utils/performance';
-import './i18n'; // Import i18n configuration
 import './utils/axios-config'; // Import axios configuration
 import i18n from './i18n';
 
@@ -56,13 +55,15 @@ createInertiaApp({
         const root = createRoot(el);
         try {
             (window as any).page = props.initialPage;
-        } catch (e) {
+        } catch {
+            // Ignore errors when window is unavailable
         }
 
         // Set demo mode globally
         try {
             (window as any).isDemo = props.initialPage.props?.is_demo || false;
-        } catch (e) {
+        } catch {
+            // Ignore errors when window is unavailable
         }
 
         // Initialize global settings from shared data
@@ -119,7 +120,8 @@ createInertiaApp({
                     document.documentElement.classList.toggle('dark', isDark);
                     document.body.classList.toggle('dark', isDark);
                 }
-            } catch (e) {
+            } catch {
+                // Ignore errors during theme sync on navigation
             }
         });
     },

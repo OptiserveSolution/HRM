@@ -8,6 +8,7 @@ export interface SharedData {
             email: string;
         } | null;
     };
+    [key: string]: unknown;
 }
 
 export interface NavItem {

@@ -42,39 +42,14 @@ class DynamicStorageService
         }
     }
 
-    // private static function configureS3Disk(array $s3Config): void
-    // {
-    //     // For standard AWS S3, endpoint should be null
-    //     $endpoint = null;
-    //     if (!empty($s3Config['endpoint']) && !str_contains($s3Config['endpoint'], 'amazonaws.com')) {
-    //         $endpoint = $s3Config['endpoint'];
-    //     }
-
-    //     Config::set('filesystems.disks.s3', [
-    //         'driver' => 's3',
-    //         'key' => $s3Config['key'],
-    //         'secret' => $s3Config['secret'],
-    //         'region' => $s3Config['region'],
-    //         'bucket' => $s3Config['bucket'],
-    //         'url' => $s3Config['url'] ?: null,
-    //         'endpoint' => $endpoint,
-    //         'use_path_style_endpoint' => false,
-    //         'visibility' => 'public',
-    //     ]);
-    // }
-
     private static function configureS3Disk(array $s3Config): void
     {
-        config(
-            [
-                'filesystems.disks.s3.key' => $s3Config['key'],
-                'filesystems.disks.s3.secret' => $s3Config['secret'],
-                'filesystems.disks.s3.region' => $s3Config['region'],
-                'filesystems.disks.s3.bucket' => $s3Config['bucket'],
-                // 'filesystems.disks.s3.url' => $storage_settings['s3_url'],
-                // 'filesystems.disks.s3.endpoint' => $storage_settings['s3_endpoint'],
-            ]
-        );
+        config([
+            'filesystems.disks.s3.key' => $s3Config['key'],
+            'filesystems.disks.s3.secret' => $s3Config['secret'],
+            'filesystems.disks.s3.region' => $s3Config['region'],
+            'filesystems.disks.s3.bucket' => $s3Config['bucket'],
+        ]);
     }
 
     private static function configureWasabiDisk(array $wasabiConfig): void
@@ -98,15 +73,17 @@ class DynamicStorageService
     {
         $diskConfig = [
             'driver' => 'cloudinary',
-            'cloud' => $cloudinaryConfig['cloud'] ?: env('CLOUDINARY_CLOUD_NAME'),
-            'key' => $cloudinaryConfig['key'] ?: env('CLOUDINARY_API_KEY'),
-            'secret' => $cloudinaryConfig['secret'] ?: env('CLOUDINARY_API_SECRET'),
+            'cloud' => $cloudinaryConfig['cloud'] ?: config('filesystems.disks.cloudinary.cloud'),
+            'key' => $cloudinaryConfig['key'] ?: config('filesystems.disks.cloudinary.key'),
+            'secret' => $cloudinaryConfig['secret'] ?: config('filesystems.disks.cloudinary.secret'),
             'secure' => true,
             'throw' => false,
             'report' => false,
         ];
 
-        $url = ! empty($cloudinaryConfig['url']) ? $cloudinaryConfig['url'] : env('CLOUDINARY_URL');
+        $url = ! empty($cloudinaryConfig['url'])
+            ? $cloudinaryConfig['url']
+            : config('filesystems.disks.cloudinary.url');
         if (! empty($url)) {
             $diskConfig['url'] = $url;
         }

@@ -97,8 +97,6 @@ export default function Dashboard({ dashboardData }: { dashboardData: CompanyDas
 
   const handleCopyCareerLink = () => {
     const careerUrl = companySlug ? route('career.index', companySlug) : route('career.index');
-    console.log(navigator);
-console.log(navigator.clipboard);
     navigator.clipboard.writeText(careerUrl).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
