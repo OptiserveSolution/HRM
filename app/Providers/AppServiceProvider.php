@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Observers\UserObserver;
 use App\Observers\PlanObserver;
 use App\Providers\AssetServiceProvider;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // `artisan serve` drops these on Windows: without SystemRoot it cannot open a
+        // port, and without TEMP/TMP PHP cannot store uploads
+        array_push(ServeCommand::$passthroughVariables, 'SystemRoot', 'Path', 'TEMP', 'TMP');
+
         // Register the UserObserver
         User::observe(UserObserver::class);
         

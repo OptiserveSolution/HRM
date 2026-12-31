@@ -66,6 +66,7 @@ class CompanyController extends Controller
                 'created_at' => $company->created_at,
                 'plan_name' => $company->plan ? $company->plan->name : __('No Plan'),
                 'plan_expiry_date' => $company->plan_expire_date,
+                'logo' => get_file(getSetting('logoDark', null, $company->id)),
             ];
         });
 
@@ -158,6 +159,70 @@ class CompanyController extends Controller
         $company->save();
 
         return redirect()->back()->with('success', __('Company updated successfully'));
+    }
+
+    /**
+     * Set the logo shown to the company and everyone under it.
+     */
+    public function updateLogo(Request $request, User $company)
+    {
+        if ($company->type !== 'company') {
+            return redirect()->back()->with('error', __('Invalid company record'));
+        }
+
+        $request->validate([
+            'logo' => 'required|image|mimes:png,jpg,jpeg,webp,gif|max:2048',
+        ]);
+
+        $extension = strtolower($request->file('logo')->getClientOriginalExtension());
+        $upload = upload_file($request, 'logo', "company_{$company->id}_".time().".{$extension}", 'logos');
+
+        if (! $upload['status']) {
+            return redirect()->back()->withErrors(['logo' => $upload['msg']]);
+        }
+
+        $this->replaceLogo($company, array_fill_keys(['logoDark', 'logoLight', 'favicon'], $upload['url']));
+
+        return redirect()->back()->with('success', __('Company logo updated successfully'));
+    }
+
+    /**
+     * Put the company back on the platform's default logo.
+     */
+    public function removeLogo(User $company)
+    {
+        if ($company->type !== 'company') {
+            return redirect()->back()->with('error', __('Invalid company record'));
+        }
+
+        $defaults = defaultSettings();
+        $superAdminId = User::where('type', 'superadmin')->value('id');
+
+        $logos = [];
+        foreach (['logoDark', 'logoLight', 'favicon'] as $key) {
+            $logos[$key] = getSetting($key, $defaults[$key], $superAdminId);
+        }
+
+        $this->replaceLogo($company, $logos);
+
+        return redirect()->back()->with('success', __('Company logo removed successfully'));
+    }
+
+    private function replaceLogo(User $company, array $logos): void
+    {
+        $oldPaths = [];
+
+        foreach ($logos as $key => $path) {
+            $oldPaths[] = getSetting($key, null, $company->id);
+            updateSetting($key, $path, $company->id);
+        }
+
+        // Only delete files uploaded through this screen for this company
+        foreach (array_unique($oldPaths) as $oldPath) {
+            if (str_starts_with((string) $oldPath, "logos/company_{$company->id}_") && ! in_array($oldPath, $logos)) {
+                delete_file($oldPath);
+            }
+        }
     }
 
     public function destroy(User $company)

@@ -36,6 +36,8 @@ class PasswordResetLinkController extends Controller
 
             return back()->with('status', __('A reset link will be sent if the account exists.'));
         } catch (\Exception $e) {
+            report($e);
+
             return back()->withErrors(['email' => __('Unable to send reset link. Please try again.')]);
         }
     }
@@ -47,20 +49,24 @@ class PasswordResetLinkController extends Controller
             if (! $user) {
                 return;
             }
-            if (isSaas()) {
-                if ($user->type == 'company') {
-                    $user = User::where('id', $user->created_by)->first();
-                } else {
-                    $user = User::where('id', $user->created_by)->first();
-                }
-            } else {
-                $user = User::where('id', $user->created_by)->first();
+
+            // Use the SMTP settings of whoever created the account, falling back
+            // to the superadmin's (the superadmin has no creator)
+            $superAdmin = User::where('type', 'superadmin')->first();
+            $sender = $user->type === 'superadmin' ? $user : User::find($user->created_by);
+            $getSettings = $sender ? settings($sender->id) : [];
+
+            if (empty($getSettings['email_host']) && $superAdmin) {
+                $getSettings = settings($superAdmin->id);
             }
 
-            $getSettings = settings($user->id);
+            // Nothing saved in the app: keep the mail settings from .env
+            if (empty($getSettings['email_host'])) {
+                return;
+            }
 
             $settings = [
-                'driver' => $getSettings['email_driver'] ?? '',
+                'driver' => ($getSettings['email_driver'] ?? '') ?: 'smtp',
                 'host' => $getSettings['email_host'] ?? '',
                 'port' => $getSettings['email_port'] ?? '',
                 'username' => $getSettings['email_username'] ?? '',

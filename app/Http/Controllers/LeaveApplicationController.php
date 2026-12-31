@@ -290,9 +290,9 @@ class LeaveApplicationController extends Controller
                 'leave_type_id' => $validated['leave_type_id'],
                 'leave_policy_id' => $leavePolicy->id,
                 'year' => $currentYear,
-                'allocated_days' => $leavePolicy->max_days_per_year ?? 10,
+                'allocated_days' => $leavePolicy->leaveType->max_days_per_year ?? 0,
                 'used_days' => 0,
-                'remaining_days' => $leavePolicy->max_days_per_year ?? 10,
+                'remaining_days' => $leavePolicy->leaveType->max_days_per_year ?? 0,
                 'created_by' => creatorId(),
             ]);
         }

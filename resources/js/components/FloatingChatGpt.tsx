@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { ChatGptModal } from '@/components/chatgpt';
 import { Button } from '@/components/ui/button';
@@ -43,9 +43,6 @@ export function FloatingChatGpt() {
     return null;
   }
 
-  useEffect(() => {
-  }, [isOpen]);
-
   const handleGenerate = (content: string) => {
     setGeneratedContent(content);
     // You can add additional logic here if needed
@@ -62,7 +59,7 @@ export function FloatingChatGpt() {
   return createPortal(
     <>
       <div
-        className={`fixed bottom-6 z-[80000] pointer-events-auto ${position === 'right' ? 'left-6' : 'right-6'}`}
+        className={`fixed bottom-14 z-[80000] pointer-events-auto ${position === 'right' ? 'left-15' : 'right-15'}`}
         data-chatgpt-button
         style={{ pointerEvents: 'auto', zIndex: 80000 }}
         onClickCapture={(e) => {

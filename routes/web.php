@@ -1206,6 +1206,8 @@ Route::middleware(['auth', 'verified', 'setting'])->group(function () {
             Route::get('companies', [CompanyController::class, 'index'])->middleware('permission:manage-companies')->name('companies.index');
             Route::post('companies', [CompanyController::class, 'store'])->middleware('permission:create-companies')->name('companies.store');
             Route::put('companies/{company}', [CompanyController::class, 'update'])->middleware('permission:edit-companies')->name('companies.update');
+            Route::post('companies/{company}/logo', [CompanyController::class, 'updateLogo'])->middleware('permission:edit-companies')->name('companies.logo.update');
+            Route::delete('companies/{company}/logo', [CompanyController::class, 'removeLogo'])->middleware('permission:edit-companies')->name('companies.logo.remove');
             Route::delete('companies/{company}', [CompanyController::class, 'destroy'])->middleware('permission:delete-companies')->name('companies.destroy');
             Route::put('companies/{company}/reset-password', [CompanyController::class, 'resetPassword'])->middleware('permission:reset-password-companies')->name('companies.reset-password');
             Route::put('companies/{company}/toggle-status', [CompanyController::class, 'toggleStatus'])->middleware('permission:toggle-status-companies')->name('companies.toggle-status');

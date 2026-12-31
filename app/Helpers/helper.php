@@ -77,9 +77,12 @@ if (!function_exists('settings')) {
         }
 
         if (!$user_id) {
-            return collect();
+            return [];
         }
         $userSettings = Setting::where('user_id', $user_id)->pluck('value', 'key')->toArray();
+
+        // Monday to Friday until the company saves its own working days
+        $userSettings['working_days'] ??= '[1,2,3,4,5]';
 
         // If user is not superadmin in SaaS mode, merge with superadmin settings for specific keys
         if (isSaas() && auth()->check() && auth()->user()->type !== 'superadmin') {

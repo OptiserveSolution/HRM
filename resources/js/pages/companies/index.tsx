@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-import { Plus, Edit, Trash2, KeyRound, Lock, Unlock, LayoutGrid, List, Info, ArrowUpRight, CreditCard, History, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, KeyRound, Lock, Unlock, LayoutGrid, List, Info, ArrowUpRight, CreditCard, History, CheckCircle2, XCircle, Image as ImageIcon } from 'lucide-react';
 import { toast } from '@/components/custom-toast';
 import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import { UpgradePlanModal } from '@/components/UpgradePlanModal';
 import { getImagePath } from '@/utils/helpers';
 import { Dialog } from '@/components/ui/dialog';
 import ViewPopup from './view';
+import CompanyLogoModal from './logo-modal';
 
 export default function Companies() {
   const { t } = useTranslation();
@@ -42,6 +43,7 @@ export default function Companies() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isResetPasswordModalOpen, setIsResetPasswordModalOpen] = useState(false);
   const [isUpgradePlanModalOpen, setIsUpgradePlanModalOpen] = useState(false);
+  const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
 
   const [currentCompany, setCurrentCompany] = useState<any>(null);
   const [availablePlans, setAvailablePlans] = useState<any[]>([]);
@@ -152,6 +154,9 @@ export default function Companies() {
         break;
       case 'company-info':
         setIsViewModalOpen(true);
+        break;
+      case 'company-logo':
+        setIsLogoModalOpen(true);
         break;
       case 'upgrade-plan':
         handleUpgradePlan(company);
@@ -488,6 +493,12 @@ export default function Companies() {
       action: 'company-info',
       className: 'text-gray-500'
     },
+    ...(permissions.includes('edit-companies') ? [{
+      label: t('Company Logo'),
+      icon: 'Image',
+      action: 'company-logo',
+      className: 'text-gray-500'
+    }] : []),
     {
       label: t('Upgrade Plan'),
       icon: 'CreditCard',
@@ -733,6 +744,12 @@ export default function Companies() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48 z-50" sideOffset={5}>
+                        {permissions.includes('edit-companies') && (
+                          <DropdownMenuItem onClick={() => handleAction('company-logo', company)}>
+                            <ImageIcon className="h-4 w-4 mr-2" />
+                            <span>{t("Company Logo")}</span>
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleAction('reset-password', company)}>
                           <KeyRound className="h-4 w-4 mr-2" />
                           <span>{t("Reset Password")}</span>
@@ -876,6 +893,13 @@ export default function Companies() {
         initialData={{}}
         title={`Reset Password for ${currentCompany?.name || 'Company'}`}
         mode="edit"
+      />
+
+      {/* Company Logo Modal */}
+      <CompanyLogoModal
+        isOpen={isLogoModalOpen}
+        onClose={() => setIsLogoModalOpen(false)}
+        company={currentCompany}
       />
 
       {/* Upgrade Plan Modal */}

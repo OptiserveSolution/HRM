@@ -51,7 +51,7 @@ export default function CareerHeader({ title, showBackToHome, logoOnly = false, 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-center items-center h-12 sm:h-16">
             <img
-              className="h-6 sm:h-8 w-auto"
+              className="h-6 sm:h-8 w-auto max-w-[10rem] object-contain"
               src={getCompanyLogo()}
               alt={`${getCompanyName()} Logo`}
             />
@@ -68,7 +68,7 @@ export default function CareerHeader({ title, showBackToHome, logoOnly = false, 
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <img
-                className="h-6 sm:h-8 w-auto"
+                className="h-6 sm:h-8 w-auto max-w-[10rem] object-contain"
                 src={getCompanyLogo()}
                 alt={`${getCompanyName()} Logo`}
               />

@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             CheckInstallation::class,
             HandleAppearance::class,
+            \App\Http\Middleware\BlockRemovedCompany::class,
             ShareGlobalSettings::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

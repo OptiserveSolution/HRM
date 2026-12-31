@@ -11,6 +11,7 @@ import { BrandProvider } from './contexts/BrandContext';
 import { ModalStackProvider } from './contexts/ModalStackContext';
 import { initializeTheme } from './hooks/use-appearance';
 import { CustomToast } from './components/custom-toast';
+import { PoweredBy } from './components/powered-by';
 import { initializeGlobalSettings } from './utils/globalSettings';
 import { initPerformanceMonitoring, lazyLoadImages } from './utils/performance';
 import './i18n'; // Import i18n configuration
@@ -84,6 +85,7 @@ createInertiaApp({
                                     <App {...appProps} />
                                 </Suspense>
                                 <CustomToast />
+                                <PoweredBy />
                             </BrandProvider>
                         </SidebarProvider>
                     </LayoutProvider>

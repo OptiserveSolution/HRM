@@ -424,7 +424,7 @@ export function AppSidebar() {
                 <div className="flex justify-center items-center p-2">
                     <Link href={getFirstAvailableHref()} prefetch className="flex items-center justify-center">
                         {/* Logo for expanded sidebar */}
-                        <div className="group-data-[collapsible=icon]:hidden flex items-center">
+                        <div className="group-data-[collapsible=icon]:hidden flex h-14 w-48 max-w-full items-center justify-center">
                             {(() => {
                                 const isDark = document.documentElement.classList.contains('dark');
                                 const currentLogo = isDark ? logoLight : logoDark;
@@ -435,7 +435,7 @@ export function AppSidebar() {
                                         key={`${currentLogo}-${Date.now()}`}
                                         src={displayUrl}
                                         alt="Logo"
-                                        className="w-auto transition-all duration-200"
+                                        className="max-h-full max-w-full object-contain transition-all duration-200"
                                         onError={() => updateBrandSettings({ [isDark ? 'logoLight' : 'logoDark']: '' })}
                                     />
                                 ) : (
@@ -456,7 +456,7 @@ export function AppSidebar() {
                                         key={`${favicon}-${Date.now()}`}
                                         src={displayFavicon}
                                         alt="Icon"
-                                        className="h-8 w-8 transition-all duration-200"
+                                        className="h-8 w-8 object-contain transition-all duration-200"
                                         onError={() => updateBrandSettings({ favicon: '' })}
                                     />
                                 ) : (

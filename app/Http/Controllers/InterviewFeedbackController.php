@@ -37,7 +37,14 @@ class InterviewFeedbackController extends Controller
             }
 
             if ($request->has('interviewer_id') && !empty($request->interviewer_id) && $request->interviewer_id !== 'all') {
-                $query->whereRaw("FIND_IN_SET(?, interviewer_id)", [$request->interviewer_id]);
+                // Match the id anywhere in the comma-separated list
+                $id = $request->interviewer_id;
+                $query->where(function ($q) use ($id) {
+                    $q->where('interviewer_id', $id)
+                        ->orWhere('interviewer_id', 'like', "{$id},%")
+                        ->orWhere('interviewer_id', 'like', "%,{$id}")
+                        ->orWhere('interviewer_id', 'like', "%,{$id},%");
+                });
                 // $query->where('interviewer_id', $request->interviewer_id);
             }
 

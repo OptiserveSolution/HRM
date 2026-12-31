@@ -1378,4 +1378,25 @@ class User extends BaseAuthenticatable implements MustVerifyEmail
     {
         return $this->getManagerPermissions();
     }
+
+    /**
+     * True for staff whose chain of creators leads to an account that no
+     * longer exists, which means their company has been deleted.
+     */
+    public function companyRemoved(): bool
+    {
+        $user = $this;
+        $seen = [];
+
+        while (! in_array($user->type, ['superadmin', 'company']) && $user->created_by && ! isset($seen[$user->id])) {
+            $seen[$user->id] = true;
+            $user = static::find($user->created_by);
+
+            if (! $user) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

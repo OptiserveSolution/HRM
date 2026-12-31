@@ -137,11 +137,11 @@ class LeaveApplication extends BaseModel
             ],
             [
                 'leave_policy_id'   => $this->leave_policy_id,
-                'allocated_days'    => $this->leavePolicy->max_days_per_year ?? 0,
+                'allocated_days'    => $this->leaveType->max_days_per_year ?? 0,
                 'used_days'         => 0,
                 'carried_forward'   => 0,
                 'manual_adjustment' => 0,
-                'remaining_days'    => $this->leavePolicy->max_days_per_year ?? 0,
+                'remaining_days'    => $this->leaveType->max_days_per_year ?? 0,
                 'created_by'        => $this->created_by,
             ]
         );

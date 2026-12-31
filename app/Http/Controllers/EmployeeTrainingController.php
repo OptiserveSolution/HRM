@@ -169,8 +169,10 @@ class EmployeeTrainingController extends Controller
                         });
                 },
             ])
-            ->having('total_count', '>', 0)
             ->get()
+            // Filtered here: SQLite rejects HAVING without GROUP BY
+            ->where('total_count', '>', 0)
+            ->values()
             ->map(function ($program) {
                 return [
                     'name' => $program->name,

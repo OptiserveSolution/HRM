@@ -60,4 +60,16 @@ class UserObserver
             copySettingsFromSuperAdmin($user->id);
         }
     }
+
+    /**
+     * Handle the User "deleting" event.
+     */
+    public function deleting(User $user): void
+    {
+        // Accounts created by a deleted staff member stay with the company.
+        // A deleted company is left as is, so its staff can no longer sign in.
+        if (! in_array($user->type, ['superadmin', 'company']) && $user->created_by) {
+            User::where('created_by', $user->id)->update(['created_by' => $user->created_by]);
+        }
+    }
 }

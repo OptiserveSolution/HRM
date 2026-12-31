@@ -294,11 +294,18 @@ class PayrollRun extends BaseModel
         $paidLeaveDays = 0;
         $unpaidLeaveDays = 0;
 
+        $workingDaysIndices = json_decode(settings()['working_days'] ?? '[1,2,3,4,5]', true);
+
         foreach ($leaveApplications as $leave) {
             // Calculate days within pay period
             $leaveStart = max($leave->start_date, $this->pay_period_start);
             $leaveEnd = min($leave->end_date, $this->pay_period_end);
-            $leaveDays = $leaveStart->diffInDays($leaveEnd) + 1;
+            $leaveDays = 0;
+            for ($date = $leaveStart->copy(); $date->lte($leaveEnd); $date->addDay()) {
+                if (in_array($date->dayOfWeek, $workingDaysIndices)) {
+                    $leaveDays++;
+                }
+            }
 
             if ($leave->leaveType->is_paid) {
                 $paidLeaveDays += $leaveDays;

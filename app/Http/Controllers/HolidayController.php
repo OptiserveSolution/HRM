@@ -126,9 +126,10 @@ class HolidayController extends Controller
 
             // Get available years for filter dropdown
             $years = Holiday::whereIn('created_by', getCompanyAndUsersId())
-                ->selectRaw('YEAR(start_date) as year')
-                ->distinct()
-                ->pluck('year')
+                ->pluck('start_date')
+                ->map(fn ($date) => (int) \Carbon\Carbon::parse($date)->year)
+                ->unique()
+                ->values()
                 ->toArray();
 
             // Add current year if not in the list
@@ -221,9 +222,10 @@ class HolidayController extends Controller
 
         // Get available years for filter dropdown
         $years = Holiday::whereIn('created_by', getCompanyAndUsersId())
-            ->selectRaw('YEAR(start_date) as year')
-            ->distinct()
-            ->pluck('year')
+            ->pluck('start_date')
+            ->map(fn ($date) => (int) \Carbon\Carbon::parse($date)->year)
+            ->unique()
+            ->values()
             ->toArray();
 
         // Add current year if not in the list

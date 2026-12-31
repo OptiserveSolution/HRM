@@ -4,7 +4,6 @@ import { type BreadcrumbItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ReactNode } from 'react';
-import { FloatingChatGpt } from '@/components/FloatingChatGpt';
 
 export interface PageAction {
   label?: string;
@@ -100,9 +99,6 @@ export function PageTemplate({
         <div className={noPadding ? "" : "rounded-xl border p-6 print:border-0 print:p-0"}>
           {children}
         </div>
-      </div>
-      <div className="print:hidden">
-        <FloatingChatGpt />
       </div>
     </AppLayout>
   );

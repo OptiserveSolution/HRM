@@ -115,6 +115,9 @@ class AttendanceRecord extends BaseModel
                     // Came and left during break - no break deduction
                     $breakMinutes = 0;
                 }
+            } elseif ($this->shift && $totalMinutes > $this->shift->working_hours * 30) {
+                // No break times set: deduct the duration once more than half the shift is worked
+                $breakMinutes = $this->shift->break_duration;
             }
 
             $workingMinutes = max(0, $totalMinutes - $breakMinutes);

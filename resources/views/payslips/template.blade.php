@@ -1,3 +1,9 @@
+@php
+    // The PDF generator does not pass a theme colour, so take it from the company settings
+    $themeColor ??= ($companySettings['themeColor'] ?? 'green') === 'custom'
+        ? ($companySettings['customColor'] ?? '#10b77f')
+        : (['blue' => '#3b82f6', 'purple' => '#8b5cf6', 'orange' => '#f97316', 'red' => '#ef4444'][$companySettings['themeColor'] ?? 'green'] ?? '#10b77f');
+@endphp
 <!DOCTYPE html>
 <html>
 

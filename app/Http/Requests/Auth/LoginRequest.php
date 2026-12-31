@@ -68,6 +68,12 @@ class LoginRequest extends FormRequest
                 'email' => __('Your account is inactive. Please contact administrator.'),
             ]);
         }
+        if ($user->companyRemoved()) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => __('Your company account is no longer active. Please contact administrator.'),
+            ]);
+        }
         RateLimiter::clear($this->throttleKey());
     }
 
