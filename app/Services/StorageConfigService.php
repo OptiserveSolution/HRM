@@ -125,7 +125,11 @@ class StorageConfigService
                     'wasabi_region',
                     'wasabi_bucket',
                     'wasabi_url',
-                    'wasabi_root'
+                    'wasabi_root',
+                    'cloudinary_cloud_name',
+                    'cloudinary_api_key',
+                    'cloudinary_api_secret',
+                    'cloudinary_url',
                 ])
                 ->pluck('value', 'key')
                 ->toArray();
@@ -150,6 +154,10 @@ class StorageConfigService
                         'wasabi_bucket',
                         'wasabi_url',
                         'wasabi_root',
+                        'cloudinary_cloud_name',
+                        'cloudinary_api_key',
+                        'cloudinary_api_secret',
+                        'cloudinary_url',
                     ])
                         ->pluck('value', 'key')
                         ->toArray();
@@ -173,6 +181,10 @@ class StorageConfigService
                         'wasabi_bucket',
                         'wasabi_url',
                         'wasabi_root',
+                        'cloudinary_cloud_name',
+                        'cloudinary_api_key',
+                        'cloudinary_api_secret',
+                        'cloudinary_url',
                     ])
                         ->pluck('value', 'key')
                         ->toArray();
@@ -184,6 +196,7 @@ class StorageConfigService
                 'local' => 'public',
                 'aws_s3' => 's3',
                 'wasabi' => 'wasabi',
+                'cloudinary' => 'cloudinary',
                 default => 'public'
             };
 
@@ -206,7 +219,13 @@ class StorageConfigService
                     'region' => $superAdminSettings['wasabi_region'] ?? 'us-east-1',
                     'url' => $superAdminSettings['wasabi_url'] ?? '',
                     'root' => $superAdminSettings['wasabi_root'] ?? '',
-                ]
+                ],
+                'cloudinary' => [
+                    'cloud' => $superAdminSettings['cloudinary_cloud_name'] ?? '',
+                    'key' => $superAdminSettings['cloudinary_api_key'] ?? '',
+                    'secret' => $superAdminSettings['cloudinary_api_secret'] ?? '',
+                    'url' => $superAdminSettings['cloudinary_url'] ?? '',
+                ],
             ];
         } catch (\Exception $e) {
             \Log::error('Failed to load storage config from DB', ['error' => $e->getMessage()]);
@@ -224,7 +243,8 @@ class StorageConfigService
             'allowed_file_types' => 'jpg,png,webp,gif,png',
             'max_file_size_mb' => 2,
             's3' => [],
-            'wasabi' => []
+            'wasabi' => [],
+            'cloudinary' => [],
         ];
     }
 }

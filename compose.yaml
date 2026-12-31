@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hrm_app
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  vite:
+    image: node:20-bookworm-slim
+    container_name: hrm_vite
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "5173:5173"
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+  mysql:
+    image: mysql:8.0
+    container_name: hrm_mysql
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-hrm}
+      MYSQL_USER: ${DB_USERNAME:-hrm_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-hrm_secret_local}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret_local}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_secret_local}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
